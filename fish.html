@@ -1,0 +1,76 @@
+<div>Teachable Machine Image Model (Upload Image)</div>
+
+<label for="imageUpload" style="
+    display:inline-block;
+    padding:10px 20px;
+    background:#6a1b9a;
+    color:white;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:600;
+">
+    เลือกภาพ
+</label>
+
+<input 
+    type="file" 
+    id="imageUpload" 
+    accept="image/*" 
+    onchange="loadImage(event)" 
+    style="display:none;"
+>
+
+<div id="label-container"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<script type="text/javascript">
+    const URL = "https://teachablemachine.withgoogle.com/models/h6awXXgaq/";
+
+    let model;
+
+    // โหลดโมเดล
+    async function init() {
+        const modelURL = URL + "model.json";
+        const metadataURL = URL + "metadata.json";
+        model = await tmImage.load(modelURL, metadataURL);
+    }
+
+    init();
+
+    // อ่านไฟล์รูป (ไม่แสดงภาพ)
+    function loadImage(event) {
+        const reader = new FileReader();
+
+        reader.onload = function () {
+            const img = new Image();
+            img.src = reader.result;
+
+            img.onload = function () {
+                predict(img);
+            };
+        };
+
+        reader.readAsDataURL(event.target.files[0]);
+    }
+
+    // แสดงเฉพาะคลาสที่มีความน่าจะเป็นสูงที่สุด
+    async function predict(image) {
+        const prediction = await model.predict(image);
+
+        let bestClass = prediction[0];
+        for (let i = 1; i < prediction.length; i++) {
+            if (prediction[i].probability > bestClass.probability) {
+                bestClass = prediction[i];
+            }
+        }
+
+        document.getElementById("label-container").innerHTML =
+            "ผลการทำนาย: " +
+            bestClass.className +
+            " (" +
+            bestClass.probability.toFixed(2) +
+            ")";
+    }
+</script>
